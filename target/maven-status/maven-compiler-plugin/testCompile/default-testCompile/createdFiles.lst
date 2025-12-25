@@ -1,0 +1,5 @@
+com\example\bankcards\controller\AdminControllerTest.class
+com\example\bankcards\service\BankCardServiceTest.class
+com\example\bankcards\BankCardsApplicationTests.class
+com\example\bankcards\controller\AuthControllerTest.class
+com\example\bankcards\controller\CardControllerTest.class
