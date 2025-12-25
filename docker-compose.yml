@@ -1,9 +1,51 @@
-# 
-# docker-compose.yml — определяет сервисы для разработки и тестирования.
+version: '3.8'
 
-Что нужно сделать:
-  - Настроить сервисы для:
-      - PostgreSQL (или MySQL) с начальной базой.
-      - Приложения Spring Boot (если нужно).
-  - Открыть нужные порты (например, 5432, 8080).
-  - Настроить volume для хранения данных БД.
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: bankcards-postgres
+    environment:
+      POSTGRES_DB: bankcards_db
+      POSTGRES_USER: bankcards_user
+      POSTGRES_PASSWORD: secure_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./src/main/resources/db/migration:/docker-entrypoint-initdb.d
+    networks:
+      - bankcards-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bankcards_user -d bankcards_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bankcards-app
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bankcards_db
+      SPRING_DATASOURCE_USERNAME: bankcards_user
+      SPRING_DATASOURCE_PASSWORD: secure_password
+      APP_JWT_SECRET: your_jwt_secret_key_here_must_be_at_least_512_bits_long
+      APP_JWT_EXPIRATION_MS: 86400000  # 24 часа в миллисекундах
+      APP_ENCRYPTION_KEY: your_encryption_key_here_must_be_32_chars
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bankcards-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  bankcards-network:
+    driver: bridge
